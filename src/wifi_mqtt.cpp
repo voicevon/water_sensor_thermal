@@ -324,7 +324,7 @@ bool mqtt_publish_thermal(const SensorDataCache* channels,
     MqttLock lock(s_mqttMutex);
     if (!lock.locked() || !s_mqttClient.connected()) return false;
 
-    StaticJsonDocument<1024> doc;
+    StaticJsonDocument<1536> doc;
     doc["ver"]         = MQTT_PROTOCOL_VERSION;
     doc["name"]        = get_device_name();
     doc["bus_v5"]      = round2(bus_v5);
@@ -347,8 +347,15 @@ bool mqtt_publish_thermal(const SensorDataCache* channels,
         ch["online"]       = c.online;
         if (isnan(c.t0) || isinf(c.t0))         ch["t0"]     = nullptr;
         else                                    ch["t0"]     = round2(c.t0);
-        if (isnan(c.t_peak) || isinf(c.t_peak)) ch["t_peak"] = nullptr;
-        else                                    ch["t_peak"] = round2(c.t_peak);
+        if (isnan(c.t_peak) || isinf(c.t_peak))   ch["t_peak"]  = nullptr;
+        else                                      ch["t_peak"]  = round2(c.t_peak);
+        if (isnan(c.t_start) || isinf(c.t_start)) ch["t_start"] = nullptr;
+        else                                      ch["t_start"] = round2(c.t_start);
+        if (isnan(c.t_mid) || isinf(c.t_mid))     ch["t_mid"]   = nullptr;
+        else                                      ch["t_mid"]   = round2(c.t_mid);
+        if (isnan(c.t_end) || isinf(c.t_end))     ch["t_end"]   = nullptr;
+        else                                      ch["t_end"]   = round2(c.t_end);
+        ch["cycle_id"]     = c.cycle_id;
         ch["delta_t"]      = round2(c.delta_t);
         ch["drop_mid"]     = round2(c.drop10);
         ch["drop_end"]     = round2(c.drop30);

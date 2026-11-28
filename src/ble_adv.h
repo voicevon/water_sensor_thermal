@@ -22,6 +22,15 @@ struct ThermalBleFrame {
     uint8_t state[SENSOR_COUNT];       // 0=EMPTY, 1=LIQUID, 2=WAIT, 3=FAULT
     bool    heating[SENSOR_COUNT];
     uint8_t probe_type[SENSOR_COUNT];  // 0=STEEL, 1=CERAMIC
+    // 以下字段用于 BLE Scan Response (Company ID 0xFFFE, 19B 净荷，轮播三通道周期特征)
+    float   t0[SENSOR_COUNT];
+    float   t_peak[SENSOR_COUNT];
+    float   t_start[SENSOR_COUNT];
+    float   t_mid[SENSOR_COUNT];
+    float   t_end[SENSOR_COUNT];
+    float   drop_mid[SENSOR_COUNT];
+    float   drop_end[SENSOR_COUNT];
+    uint8_t cycle_id[SENSOR_COUNT];
     uint8_t active_ch;                 // 0..2
     float   bus_v5;
     bool    bus_v5_ok;

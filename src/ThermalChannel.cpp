@@ -220,6 +220,8 @@ void ThermalChannel::_finalizeCooling(float tEnd) {
         if (r > 1.0f) r = 1.0f;
         _coolRatio = r;
         _hasRatio  = true;
+        _cycleId++;
+        if (_cycleId == 0) _cycleId = 1; // 0 保留为“尚无有效周期”
         _evaluate();
     }
 }

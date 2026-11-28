@@ -84,7 +84,7 @@ enum ProbeType : uint8_t {
 
 // -------- MQTT 协议版本与缓冲区 --------
 #define MQTT_PROTOCOL_VERSION   2
-#define MQTT_BUFFER_SIZE        1024
+#define MQTT_BUFFER_SIZE        1536
 
 // -------- WiFi 网络配置 --------
 #define FACTORY_WIFI_SSID        "Perfect"

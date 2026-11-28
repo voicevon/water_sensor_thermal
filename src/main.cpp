@@ -143,31 +143,8 @@ static void run_1hz_sampler(unsigned long now) {
     s_last_sample_time = now;
 
     s_bus_v5 = read_5v_bus();
-    bool v5_ok = (s_bus_v5 >= THERMAL_BUS_V5_MIN && s_bus_v5 <= THERMAL_BUS_V5_MAX);
-    if (v5_ok != s_bus_v5_ok) {
-        s_bus_v5_ok = v5_ok;
-        if (!s_bus_v5_ok) {
-            Serial.printf("[Power ERR] 5V 母线电压异常 (%.2fV, 允许 %.2f~%.2fV), 禁止加热\n",
-                          s_bus_v5, THERMAL_BUS_V5_MIN, THERMAL_BUS_V5_MAX);
-        } else {
-            Serial.printf("[Power OK] 5V 母线电压已恢复正常 (%.2fV)\n", s_bus_v5);
-        }
-    }
-    if (!s_bus_v5_ok && is_any_heating()) {
-        for (int i = 0; i < SENSOR_COUNT; i++) {
-            if (s_channels[i].isHeating()) {
-                if (s_step_active) {
-                    s_channels[i].heaterOff();
-                } else {
-                    s_channels[i].endHeating(now);
-                }
-            }
-        }
-        if (s_step_active) {
-            s_step_heating = false;
-            Serial.printf("# STEP aborted heating due to 5V bus fault (%.2fV)\n", s_bus_v5);
-        }
-    }
+    // 硬件 5V ADC 分压管脚暂未接入，屏蔽 5V 母线电压保护（仅保留读数遥测，不禁止加热）
+    s_bus_v5_ok = true;
 
     for (int i = 0; i < SENSOR_COUNT; i++) {
         float t = s_channels[i].readTempC();
@@ -226,7 +203,7 @@ static void run_thermal_scheduler(unsigned long now) {
             app_all_heaters_off();
             s_slot_start  = now;
             s_phase_start = now;
-            if (s_bus_v5_ok && ch.startPulse(now)) {
+            if (ch.startPulse(now)) {
                 s_phase = PH_HEATING;
             } else {
                 s_phase = PH_COOLDOWN;
@@ -289,10 +266,6 @@ static void handle_serial_commands(unsigned long now) {
                     if (heat_s > 120) heat_s = 120;
                     if (cool_s < 10)  cool_s = 10;
                     if (cool_s > 600) cool_s = 600;
-                    if (!s_bus_v5_ok) {
-                        Serial.printf("# STEP rejected: 5V bus fault (%.2fV)\n", s_bus_v5);
-                        continue;
-                    }
                     app_all_heaters_off();
                     s_step_active     = true;
                     s_step_ch         = (uint8_t)(ch_num - 1);
@@ -370,11 +343,7 @@ void setup() {
     analogReadResolution(12);
     analogSetPinAttenuation(PIN_5V_MON, ADC_11db);
     s_bus_v5    = read_5v_bus();
-    s_bus_v5_ok = (s_bus_v5 >= THERMAL_BUS_V5_MIN && s_bus_v5 <= THERMAL_BUS_V5_MAX);
-    if (!s_bus_v5_ok) {
-        Serial.printf("[Power ERR] 开机 5V 母线电压异常 (%.2fV, 允许 %.2f~%.2fV), 禁止加热\n",
-                      s_bus_v5, THERMAL_BUS_V5_MIN, THERMAL_BUS_V5_MAX);
-    }
+    s_bus_v5_ok = true;
 
     for (int i = 0; i < SENSOR_COUNT; i++) {
         s_channels[i].begin();
@@ -463,6 +432,10 @@ void loop() {
             cache.t0           = ch.getT0();
             cache.t1           = ch.getT1();
             cache.t_peak       = ch.getTPeak();
+            cache.t_start      = ch.getTCoolStart();
+            cache.t_mid        = ch.getTCoolMid();
+            cache.t_end        = ch.getTCoolEnd();
+            cache.cycle_id     = ch.getCycleId();
             cache.delta_t      = ch.getDeltaT();
             cache.drop10       = ch.getDrop10();
             cache.drop30       = ch.getDrop30();
@@ -484,6 +457,14 @@ void loop() {
             bleFrame.state[i]      = cache.state;
             bleFrame.heating[i]    = cache.heating;
             bleFrame.probe_type[i] = cache.probe_type;
+            bleFrame.t0[i]         = cache.t0;
+            bleFrame.t_peak[i]     = cache.t_peak;
+            bleFrame.t_start[i]    = cache.t_start;
+            bleFrame.t_mid[i]      = cache.t_mid;
+            bleFrame.t_end[i]      = cache.t_end;
+            bleFrame.drop_mid[i]   = cache.drop10;
+            bleFrame.drop_end[i]   = cache.drop30;
+            bleFrame.cycle_id[i]   = cache.cycle_id;
         }
 
         ble_update(bleFrame);

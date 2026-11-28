@@ -59,6 +59,10 @@ public:
     float        getT0()           const { return _t0; }
     float        getT1()           const { return _t1; }
     float        getTPeak()        const { return _tPeak; }
+    float        getTCoolStart()   const { return _tCoolStart; }
+    float        getTCoolMid()     const { return _tCoolMid; }
+    float        getTCoolEnd()     const { return _tCoolEnd; }
+    uint8_t      getCycleId()      const { return _cycleId; }
     float        getDeltaT()       const { return _deltaT; }
     float        getDrop10()       const { return _drop10; }
     float        getDrop30()       const { return _drop30; }
@@ -113,6 +117,7 @@ private:
     float         _drop30      = 0.0f; // 总段降温 (T_start - T_end)
     float         _coolRatio   = 0.0f; // 冷却衰减比 = drop_mid / drop_end
     bool          _hasRatio    = false;
+    uint8_t       _cycleId     = 0;    // 已完成有效冷却结算的周期编号 (1..255 循环)
 
     CoolPhase     _coolPhase   = COOL_IDLE;
     unsigned long _heatEndMs   = 0;
