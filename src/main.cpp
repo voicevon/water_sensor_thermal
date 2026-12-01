@@ -457,14 +457,6 @@ void loop() {
             bleFrame.state[i]      = cache.state;
             bleFrame.heating[i]    = cache.heating;
             bleFrame.probe_type[i] = cache.probe_type;
-            bleFrame.t0[i]         = cache.t0;
-            bleFrame.t_peak[i]     = cache.t_peak;
-            bleFrame.t_start[i]    = cache.t_start;
-            bleFrame.t_mid[i]      = cache.t_mid;
-            bleFrame.t_end[i]      = cache.t_end;
-            bleFrame.drop_mid[i]   = cache.drop10;
-            bleFrame.drop_end[i]   = cache.drop30;
-            bleFrame.cycle_id[i]   = cache.cycle_id;
         }
 
         ble_update(bleFrame);

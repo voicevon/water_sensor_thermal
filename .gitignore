@@ -9,3 +9,8 @@ __pycache__/
 *.lck
 *.kicad_pcb-bak
 *.kicad_sch-bak
+
+# Sensor test data and result plots
+*.csv
+*.png
+

@@ -8,11 +8,6 @@
 
 static BLEAdvertising *s_pAdvertising = nullptr;
 static uint8_t         s_seq_num      = 0;
-static uint8_t         s_scan_ch      = 0;
-
-// Scan Response 独立厂商 ID: 0xFFFE (LE: 0xFE, 0xFF)，避免与主广播 0xFFFF 冲突
-static constexpr uint8_t BLE_SCAN_COMPANY_LSB = 0xFE;
-static constexpr uint8_t BLE_SCAN_COMPANY_MSB = 0xFF;
 
 static inline int16_t encode_temp_x100(float tempC) {
     if (isnan(tempC) || isinf(tempC) || tempC < -300.0f || tempC > 300.0f) {
@@ -37,8 +32,11 @@ static inline uint8_t encode_ratio_half_pct(float ratio, bool hasRatio) {
 void ble_init() {
     BLEDevice::init(BLE_DEVICE_NAME);
     s_pAdvertising = BLEDevice::getAdvertising();
+    // 纯单向不可连接广播，禁用 Scan Response，只管向外广播 16B 主载荷
+    s_pAdvertising->setAdvertisementType(ADV_TYPE_NONCONN_IND);
+    s_pAdvertising->setScanResponse(false);
     s_pAdvertising->start();
-    Serial.printf("[BLE] Thermal v2 Advertising started (Name: %s, 16B payload)\n", BLE_DEVICE_NAME);
+    Serial.printf("[BLE] Thermal v2 Non-Connectable Advertising started (Name: %s, 16B payload)\n", BLE_DEVICE_NAME);
 }
 
 void ble_update(const ThermalBleFrame& frame) {
@@ -95,45 +93,4 @@ void ble_update(const ThermalBleFrame& frame) {
 #endif
 
     s_pAdvertising->setAdvertisementData(advData);
-
-    // ── BLE Scan Response (Company ID 0xFFFE, 2B ID + 19B 净荷 = 21B) ──
-    // 每次 1Hz 轮播一个通道的周期特征，3 秒覆盖全部 3 通道，不触碰主广播 0xFFFF
-    uint8_t ch = s_scan_ch;
-    s_scan_ch = (s_scan_ch + 1) % SENSOR_COUNT;
-
-    uint8_t rsp[21];
-    size_t ridx = 0;
-    rsp[ridx++] = BLE_SCAN_COMPANY_LSB;
-    rsp[ridx++] = BLE_SCAN_COMPANY_MSB;
-    rsp[ridx++] = BLE_PROTOCOL_VERSION;
-    rsp[ridx++] = ch;
-    rsp[ridx++] = frame.cycle_id[ch];
-
-    auto putTemp = [&](float v) {
-        int16_t enc = encode_temp_x100(v);
-        rsp[ridx++] = (uint8_t)((enc >> 8) & 0xFF);
-        rsp[ridx++] = (uint8_t)(enc & 0xFF);
-    };
-    putTemp(frame.t0[ch]);
-    putTemp(frame.t_start[ch]);
-    putTemp(frame.t_mid[ch]);
-    putTemp(frame.t_end[ch]);
-    putTemp(frame.drop_mid[ch]);
-    putTemp(frame.drop_end[ch]);
-    rsp[ridx++] = encode_ratio_half_pct(frame.cool_ratio[ch], frame.has_ratio[ch]);
-
-    uint8_t chFlags = (uint8_t)(frame.state[ch] & 0x03);
-    if (frame.probe_type[ch]) chFlags |= (1U << 2);
-    if (frame.has_ratio[ch])  chFlags |= (1U << 3);
-    rsp[ridx++] = chFlags;
-
-    putTemp(frame.t_peak[ch]);
-
-    BLEAdvertisementData scanRspData;
-#if defined(ESP_ARDUINO_VERSION) && (ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0))
-    scanRspData.setManufacturerData(String((const char*)rsp, ridx));
-#else
-    scanRspData.setManufacturerData(std::string((const char*)rsp, ridx));
-#endif
-    s_pAdvertising->setScanResponseData(scanRspData);
 }
